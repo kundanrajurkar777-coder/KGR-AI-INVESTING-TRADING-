@@ -1,0 +1,51 @@
+
+name: Build KGR AI Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Extract Android Build Kit
+        run: |
+          ZIP_FILE=$(find . -maxdepth 1 -type f -iname '*Android_Build_Kit*.zip' -print -quit)
+          if [ -z "$ZIP_FILE" ]; then
+            echo "Android Build Kit ZIP not found"
+            exit 1
+          fi
+          mkdir -p source
+          unzip -q "$ZIP_FILE" -d source
+
+      - name: Build APK
+        run: |
+          chmod +x source/build_android_apk.sh
+          bash source/build_android_apk.sh
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: KGR-AI-Android-APK
+          path: source/output/KGR_AI_Investing_and_Trading.apk
+          if-no-files-found: error
+          
